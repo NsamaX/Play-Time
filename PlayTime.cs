@@ -1114,8 +1114,7 @@ namespace PlayTime
         private void Flush()
         {
             if (!dirty) return;
-            SaveData();
-            dirty = false;
+            if (SaveData()) dirty = false;
         }
 
         private static string Sign(string payload)
@@ -1135,7 +1134,7 @@ namespace PlayTime
             return s.Replace("|", "").Replace("\r", "").Replace("\n", "");
         }
 
-        private void SaveData()
+        private bool SaveData()
         {
             System.Text.StringBuilder body = new System.Text.StringBuilder();
             foreach (TrackedApp app in apps)
@@ -1152,10 +1151,23 @@ namespace PlayTime
             }
             string content = "PTT4\n" + Sign(body.ToString()) + "\n" + body.ToString();
 
+            // Antivirus, backup or sync tools can briefly hold data.txt open; retry, then defer to the next flush.
             string tmp = dataFile + ".tmp";
-            File.WriteAllText(tmp, content, new System.Text.UTF8Encoding(false));
-            if (File.Exists(dataFile)) File.Replace(tmp, dataFile, null);
-            else File.Move(tmp, dataFile);
+            for (int attempt = 0; attempt < 5; attempt++)
+            {
+                try
+                {
+                    File.WriteAllText(tmp, content, new System.Text.UTF8Encoding(false));
+                    if (File.Exists(dataFile)) File.Replace(tmp, dataFile, null);
+                    else File.Move(tmp, dataFile);
+                    return true;
+                }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
+                System.Threading.Thread.Sleep(200);
+            }
+            dirty = true;
+            return false;
         }
 
         private void LoadData()
