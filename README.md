@@ -20,7 +20,7 @@ A lightweight Windows tray app that tracks how many hours you spend in your prog
 
 1. **Clone the Repository**
    ```bash
-   git clone https://github.com/NsamaX/PlayTime.git
+   git clone https://github.com/NsamaX/Play-Time.git
    ```
 
 2. **Prerequisites**
